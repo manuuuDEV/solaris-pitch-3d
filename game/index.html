@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLARIS PITCH 3D — Tactical Stadium Soccer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="pitch-canvas" width="1280" height="720" aria-label="Solaris Pitch 3D Soccer Game"></canvas>
+
+    <!-- Broadcast Scoreboard HUD -->
+    <header id="scoreboard-hud" class="hud-top">
+      <div class="score-bug">
+        <div class="team-badge home">
+          <span class="kit-swatch home-swatch"></span>
+          <span class="team-code">SOL</span>
+          <span id="yc-home" class="yc-badge hidden"></span><span id="red-home" class="red-badge hidden"></span><span id="score-home" class="team-score">0</span>
+        </div>
+        <div class="match-clock-box">
+          <span id="match-half" class="half-label">1ST</span>
+          <span id="match-clock" class="clock-time">00:00</span>
+        </div>
+        <div class="team-badge away">
+          <span id="score-away" class="team-score">0</span><span id="yc-away" class="yc-badge hidden"></span><span id="red-away" class="red-badge hidden"></span>
+          <span class="team-code">AUR</span>
+          <span class="kit-swatch away-swatch"></span>
+        </div>
+      </div>
+
+      <div class="tactical-pill">
+        <span class="pill-label">TACTIC</span>
+        <span id="tactic-mode" class="pill-value">BALANCED</span>
+        <span class="pill-sep">•</span>
+        <span class="pill-label">POSS</span>
+        <span id="poss-hud" class="pill-value">50%</span>
+      </div>
+
+      <button id="mute-btn" class="icon-btn" type="button" title="Toggle Stadium Audio (M)">🔊</button>
+    </header>
+
+    <!-- Goal Celebration Broadcast Banner -->
+    <div id="goal-banner" class="goal-banner hidden" aria-live="polite">
+      <div class="goal-banner-inner">
+        <div class="goal-kicker" id="goal-team-name">SOLARIS FC</div>
+        <div class="goal-headline">GOAL!</div>
+        <div class="goal-scorer" id="goal-scorer-line">#9 VARGA • 68'</div>
+      </div>
+    </div>
+
+    <!-- VAR & Referee Decision Broadcast Banner -->
+    <div id="var-banner" class="var-banner hidden" aria-live="polite">
+      <div class="var-banner-inner">
+        <div class="var-header">
+          <span class="var-tag">VAR</span>
+          <span id="var-kicker" class="var-kicker">VAR REVIEW COMPLETE</span>
+        </div>
+        <div id="var-headline" class="var-headline">PENALTY KICK AWARDED</div>
+        <div id="var-detail" class="var-detail">FROM BEHIND • PLAYER FIRST • PENALTY AREA • 29 KM/H</div>
+        <div class="var-verdict-row">
+          <span id="var-card-chip" class="var-card-chip yellow"></span>
+          <span id="var-verdict" class="var-verdict">YELLOW CARD — #3 PETROV</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Active Player, Radar Minimap & Controls Bar -->
+    <footer id="hud-bottom" class="hud-bottom">
+      <div class="hud-bottom-left">
+        <div class="player-card">
+          <div class="player-card-top">
+            <span id="active-player-num" class="player-num">9</span>
+            <span id="active-player-name" class="player-name">VARGA</span>
+            <span id="active-player-yc" class="yc-badge hidden" title="Yellow Card"></span><span id="active-player-role" class="player-role">ST</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">STA</span>
+            <div class="meter-track"><div id="stamina-fill" class="meter-fill stamina-fill"></div></div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">PWR</span>
+            <div class="meter-track"><div id="power-fill" class="meter-fill power-fill"></div></div>
+          </div>
+        </div>
+        <canvas id="minimap-canvas" width="156" height="82" aria-label="Tactical Radar Minimap"></canvas>
+      </div>
+
+      <div class="controls-strip">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Mouse</kbd> Aim</span>
+        <span><kbd>LMB</kbd>/<kbd>Space</kbd> Pass / Tackle</span>
+        <span><kbd>E</kbd> Through Ball</span>
+        <span><kbd>RMB</kbd>/<kbd>K</kbd> Shot</span>
+        <span><kbd>X</kbd> Slide</span>
+        <span><kbd>Shift</kbd> Sprint</span>
+        <span><kbd>Q</kbd> Switch</span>
+        <span><kbd>F</kbd> Press</span>
+        <span><kbd>1-3</kbd> Tactic</span>
+      </div>
+    </footer>
+
+    <!-- Title & Formation Select Overlay -->
+    <section id="title-overlay" class="overlay title-screen theme-home">
+      <div class="menu-hero-bg" id="menu-hero-bg"></div>
+      <div class="menu-mist"></div>
+      <div class="menu-vignette"></div>
+      <div class="menu-beam beam-left"></div>
+      <div class="menu-beam beam-right"></div>
+      <div class="menu-flashes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="menu-sparks" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="menu-layout">
+        <div class="menu-brand-col">
+          <div class="live-broadcast-pill">
+            <span class="live-dot"></span>
+            <span>MATCHDAY LIVE • 3D STADIUM</span>
+          </div>
+          <div class="hero-crest-row">
+            <div class="hero-crest-halo">
+              <div class="halo-ring"></div>
+              <img id="hero-selected-crest" class="hero-crest-big" src="./assets/crest-solaris.png" alt="Selected Club Crest" />
+            </div>
+            <div>
+              <h1 class="game-title">SOLARIS<br /><span>PITCH</span></h1>
+            </div>
+          </div>
+          <div class="club-ratings-strip" id="club-ratings-strip">
+            <div class="rating-chip"><span>ATK</span><strong id="rat-atk">88</strong></div>
+            <div class="rating-chip"><span>MID</span><strong id="rat-mid">87</strong></div>
+            <div class="rating-chip"><span>DEF</span><strong id="rat-def">86</strong></div>
+            <div class="rating-chip star-chip"><span>CAPTAIN</span><strong id="rat-cap">#9 VARGA</strong></div>
+          </div>
+        </div>
+
+        <div class="menu-dock">
+          <div class="dock-top-row">
+            <span class="dock-section-label">SELECT YOUR SQUAD</span>
+            <span class="dock-badge" id="dock-mode-badge">CUP FINAL • VAR ON</span>
+          </div>
+          <div class="matchup-strip" id="team-select">
+            <button type="button" class="club-box home club-pick active" data-team="home">
+              <img class="club-crest-img" src="./assets/crest-solaris.png" alt="Solaris FC Crest" />
+              <div class="club-info">
+                <div class="club-name">SOLARIS FC</div>
+                <div class="club-meta" id="meta-home">Gold &amp; Crimson • YOU</div>
+              </div>
+            </button>
+            <div class="vs-badge">VS</div>
+            <button type="button" class="club-box away club-pick" data-team="away">
+              <img class="club-crest-img" src="./assets/crest-aurora.png" alt="Aurora United Crest" />
+              <div class="club-info">
+                <div class="club-name">AURORA UTD</div>
+                <div class="club-meta" id="meta-away">Sapphire &amp; Ice • AWAY</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="tactics-preview-grid">
+            <div class="tactics-controls-col">
+              <label class="option-group">
+                <span>Formation</span>
+                <div id="formation-select" class="seg-group">
+                  <button type="button" data-formation="2-3-1" class="seg-btn active">2-3-1</button>
+                  <button type="button" data-formation="3-2-1" class="seg-btn">3-2-1</button>
+                  <button type="button" data-formation="2-2-2" class="seg-btn">2-2-2</button>
+                </div>
+              </label>
+              <label class="option-group" style="margin-top:8px;">
+                <span>Match Time</span>
+                <div id="length-select" class="seg-group">
+                  <button type="button" data-seconds="120" class="seg-btn active">2 Min</button>
+                  <button type="button" data-seconds="180" class="seg-btn">3 Min</button>
+                  <button type="button" data-seconds="240" class="seg-btn">4 Min</button>
+                </div>
+              </label>
+            </div>
+
+            <div class="formation-mini-pitch" id="formation-mini-pitch" aria-label="Live Formation Preview">
+              <div class="mini-line-mid"></div>
+              <div class="mini-circle"></div>
+              <span class="f-dot gk" data-slot="0"></span>
+              <span class="f-dot" data-slot="1"></span>
+              <span class="f-dot" data-slot="2"></span>
+              <span class="f-dot" data-slot="3"></span>
+              <span class="f-dot" data-slot="4"></span>
+              <span class="f-dot" data-slot="5"></span>
+              <span class="f-dot" data-slot="6"></span>
+            </div>
+          </div>
+
+          <button id="kickoff-btn" class="primary-btn kickoff-cta" type="button">
+            <span>KICK OFF MATCH</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Time Match Report Overlay -->
+    <section id="fulltime-overlay" class="overlay hidden">
+      <div class="overlay-card report-card">
+        <div class="brand-tag">FULL TIME • MATCH REPORT</div>
+        <h2 id="ft-result-headline" class="ft-headline">SOLARIS FC WIN!</h2>
+        <div class="ft-scoreline">
+          <span class="ft-team home">SOLARIS FC</span>
+          <span id="ft-score-home" class="ft-big-num">2</span>
+          <span class="ft-dash">—</span>
+          <span id="ft-score-away" class="ft-big-num">1</span>
+          <span class="ft-team away">AURORA UNITED</span>
+        </div>
+
+        <div class="stats-grid" id="ft-stats-grid">
+          <div class="stat-row"><span id="stat-poss-h">58%</span><span class="stat-name">Possession</span><span id="stat-poss-a">42%</span></div>
+          <div class="stat-row"><span id="stat-shots-h">9 (5)</span><span class="stat-name">Shots (On Target)</span><span id="stat-shots-a">6 (3)</span></div>
+          <div class="stat-row"><span id="stat-pass-h">84%</span><span class="stat-name">Pass Accuracy</span><span id="stat-pass-a">76%</span></div>
+          <div class="stat-row"><span id="stat-tackles-h">7</span><span class="stat-name">Tackles Won</span><span id="stat-tackles-a">5</span></div>
+          <div class="stat-row"><span id="stat-xg-h">2.14</span><span class="stat-name">Expected Goals (xG)</span><span id="stat-xg-a">1.18</span></div>
+        </div>
+
+        <div id="ft-motm" class="motm-badge">MAN OF THE MATCH: #9 VARGA (SOLARIS FC)</div>
+        <div class="ft-actions">
+          <button id="rematch-btn" class="primary-btn" type="button">PLAY REMATCH</button>
+          <button id="menu-btn" class="secondary-btn" type="button">CHANGE FORMATION</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
